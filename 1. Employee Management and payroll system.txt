@@ -1,0 +1,758 @@
+Mini Project: Employee Management & Payroll System
+
+1. Problem Statement
+Develop a console-based Employee Management and Payroll System for a company.
+The application should allow an administrator to manage different types of employees, calculate their salaries/income, search and filter employees, generate department-wise reports, and persist employee information into a file.
+
+2. Employee Hierarchy
+The system should support three types of employees.
+
+                    Employee
+                  <<abstract>>
+                       |
+        +--------------+--------------+
+        |              |              |
+ PermanentEmployee ContractEmployee  Intern
+Employee
+
+Create an abstract class Employee containing common properties:
+employeeId
+name
+department
+baseSalary
+status
+
+Employee should contain:
+Concrete methods
+displayDetails()
+getEmployeeId()
+getName()
+getDepartment()
+getBaseSalary()
+getStatus()
+Abstract methods
+calculateAnnualIncome()
+calculateBonus()
+getEmployeeType()
+The subclasses must provide their own implementation.
+
+3. Employee Types
+A. PermanentEmployee
+Additional property:
+bonus
+Annual income:
+(baseSalary × 12) + bonus
+Example:
+Monthly Salary = 60,000
+Bonus = 50,000
+Annual Income = 60,000 × 12 + 50,000
+              = 770,000
+Permanent employees are eligible for benefits.
+
+B. ContractEmployee
+Additional property:
+contractMonths
+Annual/contract income:
+baseSalary × contractMonths
+For example:
+Monthly salary = 50,000
+Contract = 6 months
+Income = 50,000 × 6
+       = 300,000
+
+C. Intern
+Additional property:
+internshipMonths
+Income:
+stipend × internshipMonths
+Interns are not eligible for employee benefits.
+
+4. Interface
+Create an interface:
+public interface BenefitEligible {
+    double calculateBenefits();
+    default void displayBenefits() {
+        System.out.println(
+            "Benefits: " + calculateBenefits()
+        );
+    }
+}
+
+PermanentEmployee should implement this interface.
+For example:
+Benefits = 10% of annual basic salary
+You can define your own reasonable business rule.
+
+5. Employee Status Enum
+Create an enum:
+public enum EmployeeStatus {
+    ACTIVE,
+    ON_LEAVE,
+    RESIGNED
+}
+Each employee should have one status.
+The application should allow the administrator to update the employee status.
+
+6. Collection Requirement
+The main employee storage should use:
+Map<Integer, Employee>
+For example:
+Map<Integer, Employee> employees =
+        new HashMap<>();
+The employee ID should be the key.
+Because Employee is the parent type, the map should be capable of storing:
+PermanentEmployee
+ContractEmployee
+Intern
+
+Example:
+employees.put(
+    101,
+    new PermanentEmployee(...)
+);
+employees.put(
+    102,
+    new ContractEmployee(...)
+);
+employees.put(
+    103,
+    new Intern(...)
+);
+
+
+7. Required Menu
+The application should display a menu similar to:
+=======================================
+     EMPLOYEE MANAGEMENT SYSTEM
+========================================
+
+1. Add Employee
+2. Display All Employees
+3. Search Employee by ID
+4. Search Employees by Department
+5. Update Employee Status
+6. Update Employee Salary
+7. Delete Employee
+8. Display Highest Paid Employee
+9. Display Lowest Paid Employee
+10. Calculate Average Salary
+11. Display Employees Above Salary
+12. Sort Employees by Salary
+13. Sort Employees by Name
+14. Department-wise Employee Report
+15. Employee Type-wise Report
+16. Display Active Employees
+17. Display Employees on Leave
+18. Calculate Total Payroll
+19. Display Benefit Details
+20. Save Employees to File
+21. Load Employees from File
+22. Generate Payroll Report
+23. Exit
+
+
+8. Add Employee
+The user should select the employee type:
+Select Employee Type:
+1. Permanent Employee
+2. Contract Employee
+3. Intern
+
+For Permanent Employee:
+Enter Employee ID:
+Enter Name:
+Enter Department:
+Enter Monthly Salary:
+Enter Bonus:
+Enter Status:
+
+For Contract Employee:
+Enter Employee ID:
+Enter Name:
+Enter Department:
+Enter Monthly Salary:
+Enter Contract Months:
+Enter Status:
+
+For Intern:
+Enter Employee ID:
+Enter Name:
+Enter Department:
+Enter Monthly Stipend:
+Enter Internship Months:
+Enter Status:
+
+9. Exception Handling Requirements
+The project must use both built-in and custom exceptions.
+Custom Exception 1
+Create:
+EmployeeAlreadyExistsException
+If the administrator enters an existing employee ID:
+Employee ID 101 already exists.
+The application should not terminate.
+
+Custom Exception 2
+Create:
+EmployeeNotFoundException
+If the user searches for:
+Employee ID = 999
+and it doesn't exist:
+Employee with ID 999 not found.
+
+Custom Exception 3
+Create:
+InvalidSalaryException
+If salary is zero or negative:
+Salary must be greater than zero.
+Custom Exception 4
+
+Create:
+InvalidEmployeeDataException
+This can be used for invalid employee information such as:
+Invalid name
+Invalid department
+Invalid contract duration
+Invalid internship duration
+
+10. Built-in Exceptions
+The application should also demonstrate appropriate handling of built-in exceptions.
+InputMismatchException
+For invalid Scanner input:
+Enter employee ID: abc
+Invalid input. Please enter a number.
+NumberFormatException
+
+When converting file data:
+Integer.parseInt(data)
+If the file contains:
+ABC,John,IT,50000
+the application should handle the invalid number.
+IOException
+Handle file-reading/writing problems.
+
+try {
+    // file operation
+}
+catch (IOException e) {
+    System.out.println(
+        "Unable to access employee file."
+    );
+}
+
+11. Search Operations
+Implement:
+Search by ID
+Enter Employee ID: 102
+102 | Amit | IT | Contract | 50000
+
+Search by department
+Enter Department: IT
+Display all IT employees.
+
+This should preferably use Stream API.
+
+12. Stream API Requirements
+The project must use Stream API for report-generation operations.
+Filter
+Display active employees:
+employees.values()
+         .stream()
+         .filter(e -> e.getStatus()
+                       == EmployeeStatus.ACTIVE)
+         .forEach(System.out::println);
+Filter by Department
+employees.values()
+         .stream()
+         .filter(e ->
+             e.getDepartment()
+              .equalsIgnoreCase("IT"))
+         .forEach(System.out::println);
+
+Highest Paid Employee
+Use:
+max()
+with a comparator.
+Optional<Employee> highest =
+    employees.values()
+             .stream()
+             .max(
+                 Comparator.comparingDouble(
+                     Employee::calculateAnnualIncome
+                 )
+             );
+If no employee exists, handle the Optional.
+
+Lowest Paid Employee
+Use:
+min()
+Average Salary
+
+Use:
+mapToDouble()
+.average()
+
+For example:
+double average =
+    employees.values()
+             .stream()
+             .mapToDouble(Employee::getBaseSalary)
+             .average()
+             .orElse(0);
+
+13. Sorting
+Sort employees by salary:
+employees.values()
+         .stream()
+         .sorted(
+             Comparator.comparingDouble(
+                 Employee::getBaseSalary
+             ).reversed()
+         )
+         .forEach(System.out::println);
+
+Expected:
+Employee      Salary
+---------------------
+Rahul         80000
+Amit          65000
+Priya         45000
+Sort by Name
+Comparator.comparing(Employee::getName)
+Multiple Sorting Conditions
+
+Sort by:
+Department
+Salary descending
+Name
+Example:
+Comparator<Employee> comparator =
+    Comparator.comparing(Employee::getDepartment)
+              .thenComparing(
+                  Comparator.comparingDouble(
+                      Employee::getBaseSalary
+                  ).reversed()
+              )
+              .thenComparing(Employee::getName);
+
+14. Grouping Employees
+
+Use:
+
+Collectors.groupingBy()
+
+to create a department-wise report.
+
+Example:
+
+Map<String, List<Employee>> result =
+    employees.values()
+             .stream()
+             .collect(
+                 Collectors.groupingBy(
+                     Employee::getDepartment
+                 )
+             );
+
+Output:
+
+IT
+----------------
+Rahul
+Amit
+John
+
+HR
+----------------
+Priya
+Sneha
+
+Finance
+----------------
+Raj
+15. Employee Type Report
+
+Use Stream API to group employees based on:
+
+Employee::getEmployeeType
+
+Output:
+
+Permanent
+---------
+101 Rahul
+104 Raj
+
+Contract
+--------
+102 Amit
+105 John
+
+Intern
+------
+103 Priya
+106 Sneha
+16. Department Employee Count
+
+Use:
+
+Collectors.groupingBy()
+Collectors.counting()
+
+Expected output:
+
+IT       : 5
+HR       : 3
+Finance  : 4
+Admin    : 2
+
+17. Average Salary by Department
+Use:
+Collectors.groupingBy()
+Collectors.averagingDouble()
+
+Output:
+IT       : 68,500
+HR       : 52,300
+Finance  : 72,100
+
+
+18. Total Payroll
+
+Calculate the total annual payroll:
+
+double total =
+    employees.values()
+             .stream()
+             .mapToDouble(
+                 Employee::calculateAnnualIncome
+             )
+             .sum();
+
+Display:
+Total Annual Payroll: ₹45,75,000
+
+19. Benefits Report
+Only employees implementing:
+BenefitEligible
+should receive benefits.
+The application should demonstrate checking the interface:
+if (employee instanceof BenefitEligible eligible) {
+    eligible.displayBenefits();
+}
+
+20. File I/O Requirement
+The application must save employee information to a file.
+Example:
+employees.txt
+Each record can be stored as:
+101,Rahul,IT,60000,PERMANENT,50000,ACTIVE
+102,Amit,IT,50000,CONTRACT,6,ACTIVE
+103,Priya,HR,20000,INTERN,3,ACTIVE
+
+21. Save Employees
+Use:
+BufferedWriter
+FileWriter
+and preferably try-with-resources.
+
+Example concept:
+try (BufferedWriter writer =
+         new BufferedWriter(
+             new FileWriter("employees.txt"))) {
+
+    // write employee records
+
+}
+catch (IOException e) {
+    System.out.println(
+        "Error while saving employees."
+    );
+}
+
+22. Load Employees
+Use:
+BufferedReader
+FileReader
+Example:
+try (BufferedReader reader =
+         new BufferedReader(
+             new FileReader("employees.txt"))) {
+
+    String line;
+
+    while ((line = reader.readLine()) != null) {
+        // split and recreate Employee
+    }
+
+}
+catch (IOException e) {
+    System.out.println(
+        "Error while loading employees."
+    );
+}
+
+The program should reconstruct the appropriate subclass based on employee type.
+For example:
+PERMANENT → PermanentEmployee
+CONTRACT  → ContractEmployee
+INTERN    → Intern
+
+23. Payroll Report File
+The system should generate a separate report:
+
+payroll-report.txt
+
+Example:
+
+=========================================
+          EMPLOYEE PAYROLL REPORT
+=========================================
+
+ID     Name       Type          Annual Income
+------------------------------------------------
+101    Rahul      Permanent     770000
+102    Amit       Contract      300000
+103    Priya      Intern        60000
+
+------------------------------------------------
+
+Total Employees : 3
+Total Payroll   : 1130000
+Average Salary  : 43333.33
+
+Highest Paid Employee:
+Rahul - 770000
+
+Department-wise Payroll:
+
+IT      : 1070000
+HR      : 60000
+
+This report should be generated using Stream API + File I/O.
+
+24. Collection Requirements
+The project should intentionally use different collections.
+Main storage
+Map<Integer, Employee>
+Use:
+HashMap
+Sorted employee IDs
+Use:
+TreeMap<Integer, Employee>
+for a sorted-ID report.
+Temporary employee list
+Use:
+List<Employee>
+for sorting and stream processing.
+
+Unique departments
+Use:
+Set<String>
+to maintain unique department names.
+For example:
+Set<String> departments =
+    employees.values()
+             .stream()
+             .map(Employee::getDepartment)
+             .collect(Collectors.toSet());
+
+25. Optional Requirement
+When searching for an employee, use:
+Optional<Employee>
+Example:
+Optional<Employee> employee =
+    employees.values()
+             .stream()
+             .filter(e -> e.getEmployeeId() == id)
+             .findFirst();
+
+Then:
+employee.ifPresentOrElse(
+    System.out::println,
+    () -> System.out.println(
+        "Employee not found."
+    )
+);
+
+
+26. Suggested Class Structure
+EmployeeManagementSystem
+│
+├── Employee                  ← abstract class
+│
+├── PermanentEmployee         ← subclass
+│
+├── ContractEmployee          ← subclass
+│
+├── Intern                    ← subclass
+│
+├── BenefitEligible           ← interface
+│
+├── EmployeeStatus            ← enum
+│
+├── EmployeeService           ← business operations
+│
+├── EmployeeFileService       ← file operations
+│
+├── EmployeeAlreadyExistsException
+│
+├── EmployeeNotFoundException
+│
+├── InvalidSalaryException
+│
+├── InvalidEmployeeDataException
+│
+└── EmployeeManagementApp     ← main class
+
+
+27. Recommended Separation of Responsibility
+Don't put the entire application inside main().
+Use:
+
+Employee
+
+Responsible for employee data and common behavior.
+
+PermanentEmployee
+
+Responsible for permanent employee-specific calculations.
+
+ContractEmployee
+
+Responsible for contract-specific calculations.
+
+Intern
+
+Responsible for intern-specific calculations.
+
+EmployeeService
+Responsible for:
+add
+delete
+search
+update
+sort
+filter
+reports
+
+EmployeeFileService
+Responsible for:
+saveToFile()
+loadFromFile()
+generatePayrollReport()
+
+EmployeeManagementApp
+Responsible for:
+Scanner
+menu
+user input
+calling service methods
+exception handling at application boundary
+
+28. Mandatory Exception Scenarios
+The completed application should gracefully handle at least these situations:
+1. Duplicate employee ID
+2. Employee ID not found
+3. Negative salary
+4. Zero salary
+5. Invalid employee type
+6. Invalid employee status
+7. Invalid contract duration
+8. Invalid internship duration
+9. Entering text where integer is expected
+10. Entering text where double is expected
+11. File not found
+12. File cannot be read
+13. Invalid data inside employee file
+14. Empty employee collection
+
+Important: The program should not terminate abruptly for normal user mistakes.
+
+29. Sample Interaction
+========================================
+ EMPLOYEE MANAGEMENT & PAYROLL SYSTEM
+========================================
+1. Add Employee
+2. Display Employees
+3. Search Employee
+4. Update Status
+5. Delete Employee
+6. Highest Paid
+7. Average Salary
+8. Department Report
+9. Save
+10. Load
+11. Payroll Report
+12. Exit
+
+Enter choice: 1
+Select Employee Type:
+1. Permanent
+2. Contract
+3. Intern
+Enter choice: 1
+Employee ID: 101
+Name: Rahul
+Department: IT
+Monthly Salary: 60000
+Bonus: 50000
+Status: ACTIVE
+Employee added successfully.
+
+Enter choice: 6
+Highest Paid Employee
+---------------------
+ID           : 101
+Name         : Rahul
+Type         : Permanent
+Department   : IT
+Annual Income: 770000
+
+30. Advanced Challenges
+Once the basic project works, add these challenges.
+Challenge 1 — Highest paid employee per department
+Use:
+Collectors.groupingBy()
+Collectors.maxBy()
+
+Challenge 2 — Department payroll
+calculate:
+IT       → total annual income
+HR       → total annual income
+Finance  → total annual income
+using groupingBy() + summingDouble().
+
+Challenge 3 — Active employee count
+IT      → 10
+HR      → 5
+Finance → 7
+using:
+filter()
+groupingBy()
+counting()
+
+Challenge 4 — Salary classification
+Create:
+HIGH      → salary >= 100000
+MEDIUM    → salary >= 50000
+LOW       → salary < 50000
+and generate a report using groupingBy().
+
+Challenge 5 — Top 3 employees
+Use:
+sorted()
+.limit(3)
+
+Challenge 6 — Unique departments
+Use:
+distinct()
+
+Challenge 7 — Convert employee collection
+Convert:
+Map<Integer, Employee>
+into:
+List<Employee>
+using:
+new ArrayList<>(employees.values())
+and then process it with Streams.
+
